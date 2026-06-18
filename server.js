@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // WiFi WaveMap — tiny zero-dependency local server.
-// Serves the propagation visualizer (public/) and exposes ONE real-data
+// Serves the propagation visualizer (docs/) and exposes ONE real-data
 // endpoint: /api/wifi reads the live RSSI/channel of the router this
 // computer is currently associated with (macOS, no sudo).
 'use strict';
@@ -11,7 +11,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 
 const PORT = process.env.PORT || 4173;
-const PUBLIC = path.join(__dirname, 'public');
+const PUBLIC = path.join(__dirname, 'docs');   // shared with GitHub Pages (main /docs)
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',

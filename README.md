@@ -5,6 +5,24 @@ A local system that runs on your computer, **reads your router's live data**
 through a room — where the signal is strong, and how **obstacles (walls) attenuate
 the wave and cast a "shadow"** behind them.
 
+> ### ⚠️ The map is approximate
+> The colored map is a **physics estimate**, not a real measurement of your room.
+> It is generated from approximate calculations (log-distance path loss + ray-cast
+> wall attenuation) on top of a floor plan **you draw**. The only real, measured
+> value is the router's RSSI at your computer. Treat distances, the coverage field,
+> and the inferred number of walls as rough engineering estimates — not exact truth.
+
+## 🌐 Live demo
+
+A static demo runs on **GitHub Pages**: `https://elkhan-isayev.github.io/wifi-wavemap/`
+
+Pages serves static files only, so the demo has **no backend** and cannot read a
+real router — it runs in **Demo mode** (everything approximate, fabricated from the
+model). For real live-router readout, run it locally (`node server.js`).
+
+Enable Pages once: repo **Settings → Pages → Source: Deploy from a branch →
+`main` / `/docs`**.
+
 ## What is real vs. modeled (honest)
 
 | Part | Source |

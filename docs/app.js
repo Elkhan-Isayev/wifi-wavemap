@@ -36,7 +36,9 @@ const state = {
   material: 'concrete',
   mode: 'heatmap',
   measuredRSSI: null,
+  demo: false,
 };
+let pollTimer = null;
 
 // ---------- propagation core ----------
 const GW = 240, GH = 160;                 // coarse compute grid
@@ -66,6 +68,14 @@ function wallLossTo(px, py) {
     }
   }
   return loss;
+}
+
+// modeled RSSI at a map point (used to fabricate a demo "measurement"
+// when no live router backend is available, e.g. on GitHub Pages)
+function modelRSSIat(px, py) {
+  let d = Math.hypot(px - state.ap.x, py - state.ap.y) / state.pxPerM;
+  if (d < 0.5) d = 0.5;
+  return state.ptx - (fspl1m(state.freqMHz) + 10 * state.nexp * Math.log10(d)) - wallLossTo(px, py);
 }
 
 function recompute() {
@@ -119,7 +129,7 @@ function updateCase() {
   el.classList.remove('muted');
   el.innerHTML =
     `<b>Emitted (Tx):</b> ${emitted} dBm <i>(assumed)</i>\n` +
-    `<b>Received:</b> ${recv} dBm <i>(real)</i>\n` +
+    `<b>Received:</b> ${recv} dBm <i>(${state.demo ? 'demo / approx' : 'real'})</i>\n` +
     `<b>Total loss:</b> ${totalLoss.toFixed(0)} dB over ${d.toFixed(1)} m\n` +
     `<b>Free-space part:</b> ${fs.toFixed(0)} dB\n` +
     `<b>Obstruction:</b> ${obstruction.toFixed(0)} dB ≈ <b>${walls}</b> wall(s)\n` +
@@ -347,7 +357,8 @@ async function readWifi() {
   $('wifiInfo').textContent = 'reading…';
   try {
     const d = await (await fetch('/api/wifi')).json();
-    if (!d.ok) { $('wifiInfo').textContent = '⚠ ' + (d.reason || 'no data'); return; }
+    if (!d.ok) { $('wifiInfo').textContent = '⚠ ' + (d.reason || 'no data'); firstLoad = false; return; }
+    state.demo = false;
     state.measuredRSSI = d.rssi;
     if (d.freqMHz) {
       state.freqMHz = d.freqMHz;
@@ -369,12 +380,33 @@ async function readWifi() {
     $('calibrate').disabled = false;
     updateCase();
   } catch (e) {
-    $('wifiInfo').textContent = '⚠ server unavailable';
-    if (firstLoad) defaultRoom();   // only seed a room on the very first failure
+    enterDemo();   // no live backend (e.g. GitHub Pages) → approximate demo mode
   }
   firstLoad = false;
 }
 let firstLoad = true;
+
+// Static hosting (GitHub Pages) has no /api/wifi backend. Fall back to an
+// honest demo: keep the visualizer fully usable, fabricate a "measurement"
+// from the model itself (clearly labeled approximate), and stop polling.
+function enterDemo() {
+  if (state.demo) return;
+  state.demo = true;
+  if (pollTimer) clearInterval(pollTimer);
+  if (firstLoad) defaultRoom();
+  state.measuredRSSI = Math.round(modelRSSIat(state.you.x, state.you.y));
+  state.routerTag = 'demo';
+  $('router').textContent = '🧪 Demo mode — no live router';
+  $('router').classList.remove('live');
+  $('wifiInfo').innerHTML =
+    `<b>Demo mode.</b> No live router here — GitHub Pages serves static files\n` +
+    `only, so there is no backend to read your WiFi.\n` +
+    `<i>The whole map is an approximate estimate from the propagation model.</i>\n` +
+    `Run it locally (node server.js) to read your real router.`;
+  $('calibrate').disabled = false;
+  updateTxSummary();
+  recompute();
+}
 $('readWifi').onclick = readWifi;
 
 // Transmitter section: collapsed by default; click the header to customize.
@@ -478,4 +510,4 @@ defaultRoom();
 frame();
 // auto-read the real router on load, then re-read + recompute every 5 s
 readWifi();
-setInterval(readWifi, 10000);
+pollTimer = setInterval(readWifi, 10000);
