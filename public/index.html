@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>WiFi WaveMap — radio propagation map</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header>
+  <h1>📡 WiFi WaveMap</h1>
+  <div id="router" class="router-pill" title="Live data of your router as seen from this computer">
+    router not read
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="panel">
+    <section>
+      <h2>Live router</h2>
+      <button id="readWifi" class="primary">↻ Read my router</button>
+      <div id="wifiInfo" class="kv muted">Click to read live RSSI / channel.</div>
+      <!-- Auto-scene (disabled): one-click scene built from RSSI alone.
+           <button id="autoScene" title="Auto-build the scene from the measured signal: router, your PC at the estimated distance, and inferred obstacles between you">🛰 Auto-scene from signal</button> -->
+      <button id="calibrate" disabled title="Tune model power so the modeled RSSI at the «You» marker matches the measured RSSI">🎯 Calibrate to «You»</button>
+    </section>
+
+    <section>
+      <h2>Real case · Router → You</h2>
+      <div id="caseInfo" class="kv muted">Read the router, then place 📍 You. The link will show emitted vs received power and the obstruction between you.</div>
+    </section>
+
+    <section>
+      <h2>Tool</h2>
+      <div class="tools">
+        <button data-tool="ap" class="tool active">📶 Router</button>
+        <button data-tool="wall" class="tool">🧱 Wall</button>
+        <button data-tool="you" class="tool">📍 You (PC)</button>
+        <button data-tool="erase" class="tool">✖ Erase wall</button>
+      </div>
+      <label class="row">Wall material
+        <select id="material"></select>
+      </label>
+      <button id="clearWalls">Clear walls</button>
+      <button id="resetRoom">Reset plan</button>
+    </section>
+
+    <section>
+      <h2 id="txToggle" class="toggle">Transmitter <span class="caret">▸</span></h2>
+      <div id="txSummary" class="kv muted">Using current router… (click to customize)</div>
+      <div id="txBody" hidden>
+        <label class="row">Tx power: <output id="ptxOut"></output> dBm
+          <input id="ptx" type="range" min="0" max="30" step="1" value="20" />
+        </label>
+        <label class="row">Band
+          <select id="band">
+            <option value="2412">2.4 GHz</option>
+            <option value="5220" selected>5 GHz</option>
+          </select>
+        </label>
+        <label class="row">Path-loss exponent n: <output id="nOut"></output>
+          <input id="nexp" type="range" min="1.6" max="4" step="0.1" value="2.4" />
+        </label>
+        <label class="row">Scale: <output id="scaleOut"></output> px/m
+          <input id="scale" type="range" min="12" max="60" step="1" value="28" />
+        </label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Mode</h2>
+      <div class="tools">
+        <button data-mode="heatmap" class="mode active">🔥 Coverage</button>
+        <button data-mode="waves" class="mode">🌊 Waves</button>
+      </div>
+      <div class="legend"><span>−30</span><div id="legendBar"></div><span>−95 dBm</span></div>
+      <div id="readout" class="kv muted">Hover over the map…</div>
+    </section>
+
+    <section>
+      <h2 id="helpToggle" class="toggle">What is dB / dBm? <span class="caret">▸</span></h2>
+      <div id="helpBody" class="help" hidden>
+        <p><b>dBm = how loud the signal is.</b> It's the absolute strength (0 dBm = 1 mW).
+        WiFi at the receiver is always negative — the closer to zero, the stronger:</p>
+        <ul>
+          <li><b>−30 dBm</b> — excellent (right next to the router)</li>
+          <li><b>−67 dBm</b> — good</li>
+          <li><b>−80 dBm</b> — weak</li>
+          <li><b>−90 dBm</b> — almost nothing</li>
+        </ul>
+        <p><b>dB = how much it changed</b> (a difference, not a strength). Used for gains
+        and losses: “a wall eats 15 dB”, “an antenna adds 3 dB”.</p>
+        <p><b>The scale is logarithmic</b> (in times, not plain +/−):</p>
+        <ul>
+          <li><b>−3 dB</b> = 2× weaker (half the power)</li>
+          <li><b>−10 dB</b> = 10× weaker</li>
+          <li><b>−20 dB</b> = 100× weaker</li>
+          <li><b>+10 dB</b> = 10× stronger</li>
+        </ul>
+        <p>So −60 dBm isn't “a bit worse” than −30 dBm — it's <b>1000× weaker</b>.</p>
+        <p><b>How they work together</b> (just add and subtract):</p>
+        <p class="formula">Received&nbsp;(dBm) = Emitted&nbsp;(dBm) − path&nbsp;loss&nbsp;(dB) − walls&nbsp;(dB)</p>
+        <p class="muted">e.g. 20 dBm − 73 dB (distance) − 16 dB (1 wall) = −69 dBm</p>
+      </div>
+    </section>
+  </aside>
+
+  <main>
+    <canvas id="map" width="960" height="640"></canvas>
+    <p class="hint">Click to place the router / «You» marker. Wall — press and drag. «Erase» — click on a wall.
+      Grid = 1 m.</p>
+  </main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
